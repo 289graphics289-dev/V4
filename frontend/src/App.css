@@ -1,0 +1,16 @@
+.App {
+  min-height: 100vh;
+  background: #050505;
+}
+
+/* Smooth scroll */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Remove default margins */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
