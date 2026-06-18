@@ -4,10 +4,13 @@ import { useInView } from 'react-intersection-observer';
 
 const CountUp = ({ end, duration = 2, suffix = '' }) => {
   const [count, setCount] = useState(0);
-  const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.5 });
+  const [ref, inView] = useInView({ triggerOnce: false, threshold: 0.5 });
 
   useEffect(() => {
-    if (!inView) return;
+    if (!inView) {
+      setCount(0);
+      return;
+    }
     let start = 0;
     const increment = end / (duration * 60);
     const timer = setInterval(() => {
@@ -26,7 +29,7 @@ const CountUp = ({ end, duration = 2, suffix = '' }) => {
 };
 
 export const Stats = () => {
-  const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.2 });
+  const [ref, inView] = useInView({ triggerOnce: false, threshold: 0.2 });
 
   const stats = [
     { value: 4, suffix: '', label: 'Sets diferenciados' },

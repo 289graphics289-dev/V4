@@ -3,37 +3,50 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { Play } from 'lucide-react';
 
 export const Showreel = () => {
-  const ref = useRef(null);
+  const sectionRef = useRef(null);
   const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start end', 'end start']
+    target: sectionRef,
+    offset: ['start end', 'end start'],
   });
+
+  const labelOpacity = useTransform(scrollYProgress, [0.06, 0.18, 0.42, 0.54], [0, 1, 1, 0]);
+  const labelY       = useTransform(scrollYProgress, [0.06, 0.18, 0.42, 0.54], [60, 0, 0, -50]);
+  const line1Opacity = useTransform(scrollYProgress, [0.10, 0.22, 0.42, 0.54], [0, 1, 1, 0]);
+  const line1Y       = useTransform(scrollYProgress, [0.10, 0.22, 0.42, 0.54], [80, 0, 0, -65]);
+  const line2Opacity = useTransform(scrollYProgress, [0.14, 0.26, 0.42, 0.54], [0, 1, 1, 0]);
+  const line2Y       = useTransform(scrollYProgress, [0.14, 0.26, 0.42, 0.54], [80, 0, 0, -65]);
 
   const scale = useTransform(scrollYProgress, [0, 0.5, 1], [0.85, 1, 0.85]);
   const opacity = useTransform(scrollYProgress, [0, 0.3, 0.7, 1], [0.5, 1, 1, 0.5]);
   const y = useTransform(scrollYProgress, [0, 1], [100, -100]);
 
   return (
-    <section ref={ref} className="py-32 bg-[#050505] relative overflow-hidden">
+    <section ref={sectionRef} className="py-32 bg-[#050505] relative overflow-hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-12"
-        >
-          <span className="inline-block text-[#FF2F92] text-sm font-bold tracking-[0.3em] uppercase mb-4">
+        <div className="text-center mb-12">
+          <motion.span
+            style={{ opacity: labelOpacity, y: labelY }}
+            className="inline-block text-[#FF2F92] text-sm font-bold tracking-[0.3em] uppercase mb-4"
+          >
             — Showreel
-          </span>
-          <h2 className="font-display text-5xl sm:text-6xl md:text-7xl font-black text-[#F2F2F2] leading-tight">
-            Mira lo que
-            <br />
-            <span className="bg-gradient-to-r from-[#FF2F92] to-[#A3165E] bg-clip-text text-transparent">
+          </motion.span>
+          <h2 className="font-display text-5xl sm:text-6xl md:text-7xl font-black leading-tight">
+            <motion.span
+              style={{ opacity: line1Opacity, y: line1Y }}
+              className="block text-[#F2F2F2]"
+            >
+              Mira lo que
+            </motion.span>
+            <motion.span
+              style={{ opacity: line2Opacity, y: line2Y, backgroundSize: '200% 100%' }}
+              className="block bg-gradient-to-r from-[#FF2F92] via-[#A3165E] to-[#FF2F92] bg-clip-text text-transparent"
+              animate={{ backgroundPosition: ['0%', '100%', '0%'] }}
+              transition={{ duration: 5, repeat: Infinity, ease: 'linear' }}
+            >
               ocurre aquí
-            </span>
+            </motion.span>
           </h2>
-        </motion.div>
+        </div>
 
         <motion.div
           style={{ scale, opacity, y }}

@@ -1,13 +1,32 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useInView } from 'react-intersection-observer';
 import { ArrowRight, Maximize2 } from 'lucide-react';
-import { Button } from './ui/button';
 
 export const Sets = () => {
-  const [ref, inView] = useInView({
-    triggerOnce: true,
-    threshold: 0.1,
+  const sectionRef = useRef(null);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+
+  // Line 1: "4 sets. 4 escenarios." — enters from bottom, exits to top
+  const line1Opacity = useTransform(scrollYProgress, [0.14, 0.24, 0.36, 0.46], [0, 1, 1, 0]);
+  const line1Y = useTransform(scrollYProgress, [0.14, 0.24, 0.36, 0.46], [90, 0, 0, -75]);
+
+  // Line 2: "4 formas de contar una historia." — staggered after line1
+  const line2Opacity = useTransform(scrollYProgress, [0.17, 0.27, 0.36, 0.46], [0, 1, 1, 0]);
+  const line2Y = useTransform(scrollYProgress, [0.17, 0.27, 0.36, 0.46], [90, 0, 0, -75]);
+
+  // Paragraph — staggered after lines
+  const paraOpacity = useTransform(scrollYProgress, [0.20, 0.30, 0.38, 0.48], [0, 1, 1, 0]);
+  const paraY = useTransform(scrollYProgress, [0.20, 0.30, 0.38, 0.48], [70, 0, 0, -60]);
+
+  // Cards use InView so each card re-animates on scroll-back
+  const [cardsRef, cardsInView] = useInView({
+    triggerOnce: false,
+    threshold: 0.05,
   });
 
   const sets = [
@@ -42,7 +61,7 @@ export const Sets = () => {
   ];
 
   return (
-    <section id="sets" className="py-32 bg-[#111111] relative overflow-hidden">
+    <section ref={sectionRef} id="sets" className="py-32 bg-[#111111] relative overflow-hidden">
       {/* Animated background grid */}
       <div className="absolute inset-0 opacity-5">
         <motion.div
@@ -79,55 +98,45 @@ export const Sets = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
         {/* Section Header */}
-        <motion.div
-          ref={ref}
-          initial={{ opacity: 0, y: 50 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-20"
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={inView ? { opacity: 1, scale: 1 } : {}}
-            transition={{ duration: 1, delay: 0.2 }}
-          >
-            <h2 className="font-display text-5xl sm:text-6xl md:text-7xl font-black mb-6 text-[#F2F2F2] leading-tight">
-              <span className="inline-block">4 sets.</span>{' '}
-              <span className="inline-block">4 escenarios.</span>
-              <br />
-              <motion.span
-                className="inline-block text-[#FF2F92]"
-                animate={{
-                  textShadow: [
-                    '0 0 20px rgba(255,47,146,0.5)',
-                    '0 0 40px rgba(255,47,146,0.8)',
-                    '0 0 20px rgba(255,47,146,0.5)',
-                  ],
-                }}
-                transition={{
-                  duration: 2,
-                  repeat: Infinity,
-                  ease: "easeInOut"
-                }}
-              >
-                4 formas de contar una historia.
-              </motion.span>
-            </h2>
-          </motion.div>
+        <div className="text-center mb-20">
+          <h2 className="font-display text-5xl sm:text-6xl md:text-7xl font-black mb-6 text-[#F2F2F2] leading-tight">
+            <motion.span
+              className="block"
+              style={{ opacity: line1Opacity, y: line1Y }}
+            >
+              4 sets. 4 escenarios.
+            </motion.span>
+            <motion.span
+              className="block text-[#FF2F92]"
+              style={{ opacity: line2Opacity, y: line2Y }}
+              animate={{
+                textShadow: [
+                  '0 0 20px rgba(255,47,146,0.5)',
+                  '0 0 40px rgba(255,47,146,0.8)',
+                  '0 0 20px rgba(255,47,146,0.5)',
+                ],
+              }}
+              transition={{
+                duration: 2,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            >
+              4 formas de contar una historia.
+            </motion.span>
+          </h2>
           <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={inView ? { opacity: 1, y: 0 } : {}}
-            transition={{ duration: 0.8, delay: 0.4 }}
+            style={{ opacity: paraOpacity, y: paraY }}
             className="text-lg sm:text-xl text-[#F2F2F2]/70 max-w-3xl mx-auto"
           >
             Explora los espacios y encuentra el fondo perfecto para tu próximo videoclip, campaña o shooting.
           </motion.p>
-        </motion.div>
+        </div>
 
         {/* Sets Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div ref={cardsRef} className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           {sets.map((set, index) => (
-            <SetCard key={set.id} set={set} index={index} inView={inView} />
+            <SetCard key={set.id} set={set} index={index} inView={cardsInView} />
           ))}
         </div>
       </div>
@@ -254,27 +263,20 @@ const SetCard = ({ set, index, inView }) => {
           {set.description}
         </p>
         
-        <motion.div
-          animate={{
-            x: isHovered ? 10 : 0,
-          }}
+        <motion.button
+          animate={{ x: isHovered ? 10 : 0 }}
           transition={{ duration: 0.3 }}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-md font-bold text-lg text-[#FF2F92] hover:text-[#F2F2F2] hover:bg-[#FF2F92] transition-all duration-300 outline-none focus-visible:ring-2 focus-visible:ring-[#FF2F92]"
         >
-          <Button
-            variant="ghost"
-            className="text-[#FF2F92] hover:text-[#F2F2F2] hover:bg-[#FF2F92] transition-all duration-300 group/btn p-0 h-auto font-bold text-lg"
+          Ver set completo
+          <motion.span
+            animate={{ x: isHovered ? 5 : 0 }}
+            transition={{ duration: 0.3 }}
+            className="inline-flex"
           >
-            Ver set completo
-            <motion.div
-              animate={{
-                x: isHovered ? 5 : 0,
-              }}
-              transition={{ duration: 0.3 }}
-            >
-              <ArrowRight className="ml-2" size={20} />
-            </motion.div>
-          </Button>
-        </motion.div>
+            <ArrowRight size={20} />
+          </motion.span>
+        </motion.button>
       </div>
 
       {/* Animated bottom accent line */}

@@ -8,7 +8,6 @@ import { Stats } from './components/Stats';
 import { Marquee } from './components/Marquee';
 import { Services } from './components/Services';
 import { Process } from './components/Process';
-import { Showreel } from './components/Showreel';
 import { Gallery } from './components/Gallery';
 import { Trust } from './components/Trust';
 import { CTA } from './components/CTA';
@@ -32,9 +31,7 @@ function App() {
       <Sets />
       <Stats />
       <Services />
-      <Marquee items={['MADRID', 'ESPAÑA', '4 SETS', 'PRODUCCIÓN AUDIOVISUAL', 'ESTÉTICA URBANA']} speed={40} reverse />
-      <Process />
-      <Showreel />
+<Process />
       <Gallery />
       <Trust />
       <CTA />

@@ -1,145 +1,233 @@
-import React, { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
-import { useInView } from 'react-intersection-observer';
-import { ArrowRight, MessageCircle, Sparkles } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { motion, useReducedMotion, useInView } from 'framer-motion';
+import { ArrowRight, MessageCircle } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 
-export const CTA = () => {
-  const ref = useRef(null);
-  const [inViewRef, inView] = useInView({ triggerOnce: true, threshold: 0.2 });
+// ── Animation variants ──────────────────────────────────────────────────────
 
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start end', 'end start']
+// Stagger entrada: izquierda a derecha / Salida: derecha a izquierda (staggerDirection: -1)
+const headlineVariants = {
+  hidden: {
+    transition: {
+      staggerChildren: 0.04,
+      staggerDirection: -1,
+    },
+  },
+  visible: {
+    transition: {
+      staggerChildren: 0.07,
+      delayChildren: 0.1,
+    },
+  },
+};
+
+// Palabra: sube al entrar, baja al salir (exit más rápido — regla exit-faster-than-enter)
+const wordVariants = {
+  hidden: {
+    y: '115%',
+    opacity: 0,
+    transition: { duration: 0.32, ease: [0.4, 0, 1, 1] },
+  },
+  visible: {
+    y: '0%',
+    opacity: 1,
+    transition: { duration: 0.55, ease: [0.25, 0.1, 0.25, 1] },
+  },
+};
+
+// Párrafo: blur+fade entrada / blur+fade salida
+const blurFadeVariants = {
+  hidden: {
+    opacity: 0,
+    filter: 'blur(8px)',
+    y: 14,
+    transition: { duration: 0.35, ease: 'easeIn' },
+  },
+  visible: {
+    opacity: 1,
+    filter: 'blur(0px)',
+    y: 0,
+    transition: { duration: 0.65, ease: 'easeOut', delay: 0.55 },
+  },
+};
+
+// Botones: spring entrada / fade rápido salida
+const buttonsVariants = {
+  hidden: {
+    opacity: 0,
+    y: 20,
+    transition: { duration: 0.28, ease: 'easeIn' },
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { type: 'spring', stiffness: 260, damping: 24, delay: 0.75 },
+  },
+};
+
+// ── Helpers ─────────────────────────────────────────────────────────────────
+
+const gridBackgroundStyle = {
+  backgroundImage:
+    'linear-gradient(hsl(var(--border)) 1px, transparent 1px), linear-gradient(to right, hsl(var(--border)) 1px, transparent 1px)',
+  backgroundSize: '3rem 3rem',
+};
+
+const scrollToSection = (href) => {
+  const el = document.querySelector(href);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+};
+
+const handleWhatsApp = () => {
+  window.open('https://wa.me/34XXXXXXXXX', '_blank', 'noopener noreferrer');
+};
+
+const WordReveal = ({ words, className = '' }) =>
+  words.map((word, i) => (
+    <span
+      key={i}
+      style={{ overflow: 'hidden', display: 'inline-block', verticalAlign: 'bottom' }}
+    >
+      <motion.span
+        variants={wordVariants}
+        style={{ display: 'inline-block' }}
+        className={className}
+      >
+        {word}
+        {i < words.length - 1 ? ' ' : ''}
+      </motion.span>
+    </span>
+  ));
+
+// ── Component ────────────────────────────────────────────────────────────────
+
+export const CTA = () => {
+  const [hovered, setHovered] = useState(null);
+  const [isMobile, setIsMobile] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
+
+  // Ref sobre el bloque de texto — controla entrada Y salida
+  const textRef = useRef(null);
+  const inView = useInView(textRef, {
+    once: false,
+    margin: '-15% 0px -15% 0px',
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], [0, -100]);
-  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [0.9, 1, 0.9]);
-  
-  // Logo parallax
-  const logoY = useTransform(scrollYProgress, [0, 1], [100, -100]);
-  const logoRotate = useTransform(scrollYProgress, [0, 1], [-5, 5]);
-  const logoScale = useTransform(scrollYProgress, [0, 0.5, 1], [0.9, 1.1, 0.9]);
+  React.useEffect(() => {
+    const check = () => setIsMobile(window.innerWidth < 768);
+    check();
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, []);
 
-  const scrollToSection = (href) => {
-    const element = document.querySelector(href);
-    if (element) {
-      element.scrollIntoView({ behavior: 'smooth' });
-    }
-  };
+  const pos = isMobile
+    ? { backX: 48, frontX: -38, backHoverX: 80, frontHoverX: -70, spreadX: 70, spreadFrontX: -60 }
+    : { backX: 90, frontX: -70, backHoverX: 150, frontHoverX: -130, spreadX: 110, spreadFrontX: -90 };
 
-  const handleWhatsApp = () => {
-    window.open('https://wa.me/34XXXXXXXXX', '_blank');
-  };
+  const animateState = shouldReduceMotion ? 'visible' : inView ? 'visible' : 'hidden';
 
   return (
-    <section ref={ref} className="py-32 bg-[#050505] relative overflow-hidden grain-overlay">
-      {/* Background image */}
-      <motion.div style={{ y, scale }} className="absolute inset-0 opacity-20">
-        <img src="/set2.png" alt="Background" className="w-full h-full object-cover" />
-      </motion.div>
-      <div className="absolute inset-0 bg-gradient-to-b from-[#050505] via-[#050505]/85 to-[#050505]" />
+    <section className={cn('relative w-full overflow-hidden bg-background text-foreground')}>
+      <div className="absolute inset-0 pointer-events-none" style={gridBackgroundStyle} />
+      <div className="absolute inset-0 bg-gradient-to-b from-background via-background/75 to-background pointer-events-none" />
 
-      {/* HUGE Logo watermark with parallax */}
-      <motion.div
-        style={{ 
-          y: logoY,
-          rotate: logoRotate,
-          scale: logoScale,
-        }}
-        className="absolute inset-0 flex items-center justify-center pointer-events-none"
-      >
-        <img 
-          src="/logo.png" 
-          alt="" 
-          className="w-[140%] max-w-none h-auto opacity-[0.07] grayscale brightness-200"
-        />
-      </motion.div>
+      <div className="relative container mx-auto flex min-h-[90vh] items-center justify-between px-6 py-24 flex-col lg:flex-row gap-16">
 
-      {/* Glow effects */}
-      <motion.div
-        animate={{
-          scale: [1, 1.2, 1],
-          opacity: [0.1, 0.3, 0.1],
-        }}
-        transition={{ duration: 4, repeat: Infinity }}
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[400px] bg-[#FF2F92]/30 rounded-full blur-3xl"
-      />
+        {/* ── Left: Text Content ── */}
+        <div ref={textRef} className="flex flex-col items-center text-center lg:items-start lg:text-left lg:w-1/2">
 
-      {/* Accent lines */}
-      <motion.div
-        className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-[#FF2F92] to-transparent"
-        animate={{ opacity: [0.3, 1, 0.3] }}
-        transition={{ duration: 2, repeat: Infinity }}
-      />
-      <motion.div
-        className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-[#FF2F92] to-transparent"
-        animate={{ opacity: [0.3, 1, 0.3] }}
-        transition={{ duration: 2, repeat: Infinity, delay: 1 }}
-      />
-
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        <motion.div
-          ref={inViewRef}
-          initial={{ opacity: 0, y: 50 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="text-center"
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0 }}
-            animate={inView ? { opacity: 1, scale: 1 } : {}}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="inline-flex p-4 bg-[#FF2F92]/10 border border-[#FF2F92]/30 rounded-full mb-8 backdrop-blur-sm"
+          {/* Titular — word-by-word cortina */}
+          <motion.h2
+            className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight font-display leading-tight"
+            variants={headlineVariants}
+            initial="hidden"
+            animate={animateState}
           >
-            <Sparkles className="text-[#FF2F92]" size={28} />
-          </motion.div>
-
-          <h2 className="font-display text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-black mb-8 text-[#F2F2F2] leading-tight">
-            ¿Tienes una idea
+            <WordReveal words={['¿Tienes', 'una', 'idea']} />
             <br />
-            <motion.span
-              className="inline-block bg-gradient-to-r from-[#FF2F92] via-[#A3165E] to-[#FF2F92] bg-clip-text text-transparent"
-              animate={{ backgroundPosition: ['0%', '100%', '0%'] }}
-              transition={{ duration: 5, repeat: Infinity, ease: "linear" }}
-              style={{ backgroundSize: '200% 100%' }}
-            >
-              visual en mente?
-            </motion.span>
-          </h2>
-          <p className="text-lg sm:text-xl md:text-2xl text-[#F2F2F2]/70 max-w-2xl mx-auto mb-12">
+            <WordReveal words={['visual', 'en', 'mente?']} className="text-[#FF2F92]" />
+          </motion.h2>
+
+          {/* Párrafo — blur + fade */}
+          <motion.p
+            className="mt-6 max-w-lg text-lg text-muted-foreground leading-relaxed"
+            variants={blurFadeVariants}
+            initial="hidden"
+            animate={animateState}
+          >
             Haz que tu próximo videoclip, campaña o sesión ocurra en un espacio con identidad.
-          </p>
+          </motion.p>
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-              <Button
-                onClick={() => scrollToSection('#contacto')}
-                className="relative bg-[#FF2F92] hover:bg-[#A3165E] text-white font-bold px-12 py-7 text-lg rounded-xl transition-all duration-300 overflow-hidden group"
-              >
-                <motion.div
-                  className="absolute inset-0 shadow-[0_0_60px_rgba(255,47,146,0.8)]"
-                  initial={{ opacity: 0 }}
-                  whileHover={{ opacity: 1 }}
-                />
-                <span className="relative z-10 flex items-center">
-                  Reservar espacio
-                  <ArrowRight className="ml-2 group-hover:translate-x-2 transition-transform duration-300" size={20} />
-                </span>
-              </Button>
-            </motion.div>
+          {/* Botones — spring */}
+          <motion.div
+            variants={buttonsVariants}
+            initial="hidden"
+            animate={animateState}
+            className="mt-10 flex flex-col sm:flex-row items-center gap-4"
+          >
+            <Button
+              size="lg"
+              onClick={() => scrollToSection('#contacto')}
+              className="h-12 px-8 text-base bg-[#FF2F92] hover:bg-[#c4196e] text-white font-bold rounded-xl transition-all duration-300 pink-glow-hover"
+            >
+              Reservar espacio
+              <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform duration-300" />
+            </Button>
 
-            <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
-              <Button
-                onClick={handleWhatsApp}
-                variant="outline"
-                className="border-2 border-[#F2F2F2] bg-[#050505]/50 backdrop-blur-xl hover:bg-[#F2F2F2] text-[#F2F2F2] hover:text-[#050505] font-bold px-12 py-7 text-lg rounded-xl transition-all duration-300 group"
-              >
-                <MessageCircle className="mr-2 group-hover:rotate-12 transition-transform" size={20} />
-                Hablar por WhatsApp
-              </Button>
-            </motion.div>
-          </div>
+            <Button
+              size="lg"
+              onClick={handleWhatsApp}
+              className="h-12 px-8 text-base border border-[#F2F2F2]/25 bg-transparent hover:bg-[#F2F2F2]/8 text-[#F2F2F2]/65 hover:text-[#F2F2F2] font-semibold rounded-xl transition-all duration-300"
+            >
+              <MessageCircle className="mr-2 h-5 w-5" />
+              Hablar por WhatsApp
+            </Button>
+          </motion.div>
+        </div>
+
+        {/* ── Right: Overlapping Card Images ── */}
+        <motion.div
+          className="relative lg:w-1/2 h-56 md:h-96 w-full flex items-center justify-center"
+          initial={{ opacity: 0, x: 60 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8, ease: 'easeOut' }}
+        >
+          <motion.img
+            src="/seccion_final2.jpg"
+            alt="Set de LA NAVE STUDIO"
+            className="absolute h-36 w-52 md:h-72 md:w-96 rounded-2xl shadow-2xl object-cover cursor-pointer"
+            animate={
+              hovered === 'front'
+                ? { x: pos.backHoverX, rotate: -14, y: 8, zIndex: 3, transition: { duration: 0.35, ease: 'easeOut' } }
+                : hovered === 'back'
+                ? { x: pos.spreadX, rotate: -10, y: -14, zIndex: 3, transition: { duration: 0.35, ease: 'easeOut' } }
+                : { x: pos.backX, rotate: -6, y: 0, zIndex: 1, transition: { duration: 0.35, ease: 'easeOut' } }
+            }
+            onHoverStart={() => setHovered('back')}
+            onHoverEnd={() => setHovered(null)}
+            onTapStart={() => setHovered('back')}
+            onTap={() => setHovered(null)}
+            onTapCancel={() => setHovered(null)}
+          />
+          <motion.img
+            src="/seccion_final1.jpg"
+            alt="Set de LA NAVE STUDIO"
+            className="absolute h-36 w-52 md:h-72 md:w-96 rounded-2xl shadow-2xl object-cover cursor-pointer"
+            animate={
+              hovered === 'back'
+                ? { x: pos.frontHoverX, rotate: 14, y: 8, zIndex: 1, transition: { duration: 0.35, ease: 'easeOut' } }
+                : hovered === 'front'
+                ? { x: pos.spreadFrontX, rotate: 10, y: -14, zIndex: 3, transition: { duration: 0.35, ease: 'easeOut' } }
+                : { x: pos.frontX, rotate: 6, y: 0, zIndex: 2, transition: { duration: 0.35, ease: 'easeOut' } }
+            }
+            onHoverStart={() => setHovered('front')}
+            onHoverEnd={() => setHovered(null)}
+            onTapStart={() => setHovered('front')}
+            onTap={() => setHovered(null)}
+            onTapCancel={() => setHovered(null)}
+          />
         </motion.div>
       </div>
     </section>

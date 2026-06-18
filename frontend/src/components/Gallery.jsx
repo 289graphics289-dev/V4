@@ -1,88 +1,124 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { useInView } from 'react-intersection-observer';
+import React, { useRef, useState } from 'react';
+import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import { X, ZoomIn } from 'lucide-react';
 
 export const Gallery = () => {
-  const [ref, inView] = useInView({ triggerOnce: true, threshold: 0.1 });
+  const sectionRef = useRef(null);
   const [selectedImage, setSelectedImage] = useState(null);
 
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end end'],
+  });
+
+  // Texto: aparece al entrar, desaparece antes de que las imágenes cubran todo
+  const textOpacity = useTransform(scrollYProgress, [0, 0.1, 0.38, 0.55], [0, 1, 1, 0]);
+  const textScale   = useTransform(scrollYProgress, [0, 0.1, 0.38, 0.55], [0.85, 1, 1, 0.9]);
+
+  // Imágenes: escalan desde el centro hacia afuera al scrollear
+  const cellScale = useTransform(scrollYProgress, [0.05, 0.85], [0.62, 1]);
+
+  // 5 celdas — set4 se reutiliza como 5ª ya que solo hay 4 imágenes
   const images = [
-    { src: '/set1.jpeg', alt: 'Set Industrial', span: 'col-span-2 row-span-2', label: '01 / Industrial' },
-    { src: '/set2.png', alt: 'Set Neon Room', span: 'col-span-1 row-span-1', label: '02 / Neon Room' },
-    { src: '/set3.png', alt: 'Set Street Corner', span: 'col-span-1 row-span-1', label: '03 / Street Corner' },
-    { src: '/set4.png', alt: 'Set Dark Stage', span: 'col-span-2 row-span-1', label: '04 / Dark Stage' },
+    { src: '/set1.jpeg', alt: 'Set Industrial',    label: '01 / Industrial'    },
+    { src: '/set2.png',  alt: 'Set Neon Room',     label: '02 / Neon Room'     },
+    { src: '/set3.png',  alt: 'Set Street Corner', label: '03 / Street Corner' },
+    { src: '/set4.png',  alt: 'Set Dark Stage',    label: '04 / Dark Stage'    },
+    { src: '/set4.png',  alt: 'Set Dark Stage II', label: '04 / Dark Stage II' },
   ];
 
   return (
-    <section id="galeria" className="py-32 bg-[#050505] relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <motion.div
-          ref={ref}
-          initial={{ opacity: 0, y: 50 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.8 }}
-          className="text-center mb-16"
-        >
-          <span className="inline-block text-[#FF2F92] text-sm font-bold tracking-[0.3em] uppercase mb-4">
-            — Galería
-          </span>
-          <h2 className="font-display text-5xl sm:text-6xl md:text-7xl font-black mb-6 text-[#F2F2F2] leading-tight">
-            Visualiza el espacio
-            <br />
-            <span className="bg-gradient-to-r from-[#FF2F92] to-[#A3165E] bg-clip-text text-transparent">antes de pisarlo</span>
-          </h2>
-        </motion.div>
+    <section
+      ref={sectionRef}
+      id="galeria"
+      className="bg-[#050505]"
+      style={{ height: '350vh' }}
+    >
+      {/* Viewport sticky */}
+      <div className="sticky top-0 h-screen overflow-hidden">
 
-        {/* Masonry Grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-[250px]">
+        {/* ── Bento grid: layout asimétrico 8 columnas (igual que Hero Demo1) ── */}
+        <div
+          className="
+            absolute inset-0 p-4 gap-4
+            grid grid-cols-8
+            grid-rows-[1fr_0.5fr_0.5fr_1fr]
+
+            [&>*:first-child]:col-span-8      md:[&>*:first-child]:col-span-6
+            [&>*:first-child]:row-span-3
+            [&>*:first-child]:origin-center
+
+            [&>*:nth-child(2)]:col-span-2     [&>*:nth-child(2)]:row-span-2
+            [&>*:nth-child(2)]:hidden          md:[&>*:nth-child(2)]:block
+            [&>*:nth-child(2)]:origin-center
+
+            [&>*:nth-child(3)]:col-span-2     [&>*:nth-child(3)]:row-span-2
+            [&>*:nth-child(3)]:hidden          md:[&>*:nth-child(3)]:block
+            [&>*:nth-child(3)]:origin-center
+
+            [&>*:nth-child(4)]:col-span-4     md:[&>*:nth-child(4)]:col-span-3
+            [&>*:nth-child(4)]:origin-center
+
+            [&>*:nth-child(5)]:col-span-4     md:[&>*:nth-child(5)]:col-span-3
+            [&>*:nth-child(5)]:origin-center
+          "
+        >
           {images.map((image, index) => (
             <motion.div
               key={index}
-              initial={{ opacity: 0, scale: 0.8, y: 50 }}
-              animate={inView ? { opacity: 1, scale: 1, y: 0 } : {}}
-              transition={{ duration: 0.6, delay: index * 0.1, ease: [0.22, 1, 0.36, 1] }}
-              whileHover={{ scale: 1.02 }}
-              className={`${image.span} relative group overflow-hidden rounded-2xl cursor-pointer`}
+              className="overflow-hidden rounded-2xl relative group cursor-pointer"
+              style={{ scale: cellScale }}
               onClick={() => setSelectedImage(image)}
             >
               <motion.img
                 src={image.src}
                 alt={image.alt}
                 className="w-full h-full object-cover"
-                whileHover={{ scale: 1.1 }}
-                transition={{ duration: 0.6 }}
+                whileHover={{ scale: 1.05 }}
+                transition={{ duration: 0.4 }}
               />
 
-              {/* Gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-[#050505] via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity duration-500" />
+              <div className="absolute inset-0 bg-[#FF2F92]/0 group-hover:bg-[#FF2F92]/10 transition-all duration-500" />
 
-              {/* Pink overlay on hover */}
-              <motion.div
-                className="absolute inset-0 bg-[#FF2F92]/0 group-hover:bg-[#FF2F92]/10 transition-all duration-500"
-              />
-
-              {/* Label */}
-              <motion.div
-                className="absolute bottom-6 left-6 right-6 flex items-end justify-between"
-              >
-                <span className="text-[#F2F2F2] font-display text-lg font-bold tracking-wider opacity-0 group-hover:opacity-100 transition-opacity duration-500 transform translate-y-4 group-hover:translate-y-0">
+              <div className="absolute bottom-4 left-4 right-4 flex items-end justify-between">
+                <span className="text-[#F2F2F2] font-bold tracking-wider text-sm opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-2 group-hover:translate-y-0">
                   {image.label}
                 </span>
-                <motion.div
-                  className="p-3 bg-[#FF2F92] rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-500"
-                  whileHover={{ scale: 1.1 }}
-                >
-                  <ZoomIn className="text-white" size={20} />
-                </motion.div>
-              </motion.div>
+                <div className="p-2 bg-[#FF2F92] rounded-full opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                  <ZoomIn className="text-white" size={16} />
+                </div>
+              </div>
 
-              {/* Corner accents */}
-              <div className="absolute top-4 left-4 w-8 h-8 border-t-2 border-l-2 border-[#FF2F92] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-              <div className="absolute top-4 right-4 w-8 h-8 border-t-2 border-r-2 border-[#FF2F92] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <div className="absolute top-3 left-3  w-6 h-6 border-t-2 border-l-2 border-[#FF2F92] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              <div className="absolute top-3 right-3 w-6 h-6 border-t-2 border-r-2 border-[#FF2F92] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </motion.div>
           ))}
         </div>
+
+        {/* Texto overlay centrado */}
+        <motion.div
+          className="absolute inset-0 flex flex-col items-center justify-center z-10 text-center px-4 pointer-events-none"
+          style={{ opacity: textOpacity, scale: textScale }}
+        >
+          <span className="inline-block text-[#FF2F92] text-sm font-bold tracking-[0.3em] uppercase mb-4">
+            — Galería
+          </span>
+          <h2 className="font-display text-5xl sm:text-6xl md:text-7xl font-black leading-tight">
+            <span className="block text-[#F2F2F2]">
+              Visualiza el espacio
+            </span>
+            <motion.span
+              className="block bg-gradient-to-r from-[#FF2F92] via-[#A3165E] to-[#FF2F92] bg-clip-text text-transparent"
+              style={{ backgroundSize: '200% 100%' }}
+              animate={{ backgroundPosition: ['0%', '100%', '0%'] }}
+              transition={{ duration: 5, repeat: Infinity, ease: 'linear' }}
+            >
+              antes de pisarlo
+            </motion.span>
+          </h2>
+        </motion.div>
+
       </div>
 
       {/* Lightbox */}
@@ -102,21 +138,24 @@ export const Gallery = () => {
             >
               <X size={24} />
             </motion.button>
+
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="relative max-w-6xl max-h-[90vh] w-full"
+              className="relative max-w-5xl w-full flex justify-center"
               onClick={(e) => e.stopPropagation()}
             >
               <img
                 src={selectedImage.src}
                 alt={selectedImage.alt}
-                className="w-full h-full object-contain rounded-2xl"
+                className="max-h-[82vh] max-w-full w-auto h-auto object-contain rounded-2xl"
               />
-              <div className="absolute bottom-6 left-6 px-4 py-2 bg-[#050505]/80 backdrop-blur-md rounded-full border border-[#FF2F92]/30">
-                <span className="text-[#F2F2F2] font-display font-bold">{selectedImage.label}</span>
+              <div className="absolute bottom-4 left-4 px-4 py-2 bg-[#050505]/80 backdrop-blur-md rounded-full border border-[#FF2F92]/30">
+                <span className="text-[#F2F2F2] font-display font-bold">
+                  {selectedImage.label}
+                </span>
               </div>
             </motion.div>
           </motion.div>
